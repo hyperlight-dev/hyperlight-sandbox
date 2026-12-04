@@ -260,8 +260,7 @@ just dotnet copilot-sdk-example       # Run Copilot SDK example
 | `WithPythonModule()` | Use the bundled Python guest from `Hyperlight.HyperlightSandbox.Guest.Python` |
 | `WithJavaScriptModule()` | Use the bundled JavaScript guest from `Hyperlight.HyperlightSandbox.Guest.JavaScript` |
 | `WithBackend(SandboxBackend)` | `Wasm` (default) or `JavaScript` |
-| `WithHeapSize(string\|ulong)` | Guest heap size (e.g. `"50Mi"`, default: platform-dependent) |
-| `WithStackSize(string\|ulong)` | Guest stack size (e.g. `"35Mi"`, default: platform-dependent) |
+| `WithScratchSize(string\|ulong)` | Guest scratch memory size (e.g. `"75Mi"`); zero or omitted uses 60 MiB on non-Windows platforms, 600 MiB on Windows |
 | `WithInputDir(string)` | Read-only `/input` directory |
 | `WithOutputDir(string)` | Writable `/output` directory |
 | `WithTempOutput()` | Auto-created temp `/output` directory |

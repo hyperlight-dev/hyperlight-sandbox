@@ -26,35 +26,28 @@ pub use tools::{ArgType, ToolRegistry, ToolSchema};
 // Configuration
 // ---------------------------------------------------------------------------
 
-/// Default guest heap size in bytes (platform-dependent).
+/// Default guest scratch size in bytes (platform-dependent).
 #[cfg(windows)]
-pub const DEFAULT_HEAP_SIZE: u64 = 400 * 1024 * 1024;
+pub const DEFAULT_SCRATCH_SIZE: u64 = 600 * 1024 * 1024;
 #[cfg(not(windows))]
-pub const DEFAULT_HEAP_SIZE: u64 = 25 * 1024 * 1024;
-
-/// Default guest stack / scratch size in bytes (platform-dependent).
-#[cfg(windows)]
-pub const DEFAULT_STACK_SIZE: u64 = 200 * 1024 * 1024;
-#[cfg(not(windows))]
-pub const DEFAULT_STACK_SIZE: u64 = 35 * 1024 * 1024;
+pub const DEFAULT_SCRATCH_SIZE: u64 = 60 * 1024 * 1024;
 
 /// Configuration for building a sandbox guest.
 #[derive(Debug, Clone)]
 pub struct SandboxConfig {
     /// Path to the AOT-compiled Wasm component (e.g. `python-sandbox.aot`).
     pub module_path: String,
-    /// Guest heap size in bytes.
-    pub heap_size: u64,
-    /// Guest scratch / stack size in bytes.
-    pub stack_size: u64,
+    /// Shared guest memory budget in bytes for heap, stack, and runtime overhead.
+    /// Use a multiple of the host page size (typically 4 KiB, or 16 KiB on Apple Silicon).
+    /// Hyperlight validates the size; it is not rounded up.
+    pub scratch_size: u64,
 }
 
 impl Default for SandboxConfig {
     fn default() -> Self {
         Self {
             module_path: String::new(),
-            heap_size: DEFAULT_HEAP_SIZE,
-            stack_size: DEFAULT_STACK_SIZE,
+            scratch_size: DEFAULT_SCRATCH_SIZE,
         }
     }
 }
@@ -303,13 +296,10 @@ impl<G> SandboxBuilder<G> {
         self
     }
 
-    pub fn heap_size(mut self, heap_size: u64) -> Self {
-        self.config.heap_size = heap_size;
-        self
-    }
-
-    pub fn stack_size(mut self, stack_size: u64) -> Self {
-        self.config.stack_size = stack_size;
+    /// Set the shared guest memory budget for heap, stack, and runtime overhead.
+    /// The size must be page-aligned; Hyperlight validates it without rounding.
+    pub fn scratch_size(mut self, scratch_size: u64) -> Self {
+        self.config.scratch_size = scratch_size;
         self
     }
 

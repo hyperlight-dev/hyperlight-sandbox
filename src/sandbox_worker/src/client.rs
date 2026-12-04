@@ -626,8 +626,7 @@ impl Default for SandboxBuilder {
             options: Options {
                 backend: Backend::Wasm,
                 module_path: config.module_path,
-                heap_size: config.heap_size,
-                stack_size: config.stack_size,
+                scratch_size: config.scratch_size,
                 input_dir: None,
                 output_dir: None,
                 temp_output: false,
@@ -664,12 +663,8 @@ impl<G> SandboxBuilder<G> {
         self.options.module_path = path.into();
         self
     }
-    pub fn heap_size(mut self, size: u64) -> Self {
-        self.options.heap_size = size;
-        self
-    }
-    pub fn stack_size(mut self, size: u64) -> Self {
-        self.options.stack_size = size;
+    pub fn scratch_size(mut self, size: u64) -> Self {
+        self.options.scratch_size = size;
         self
     }
     pub fn with_tools(mut self, tools: ToolRegistry) -> Self {

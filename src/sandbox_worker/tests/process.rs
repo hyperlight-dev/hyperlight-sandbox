@@ -277,8 +277,7 @@ fn assert_worker_stops_after_disconnect(wait_for_guest: bool, blocked_read: bool
                 request: Request::Evolve(Options {
                     backend: protocol::Backend::JavaScript,
                     module_path: config.module_path,
-                    heap_size: config.heap_size,
-                    stack_size: config.stack_size,
+                    scratch_size: config.scratch_size,
                     input_dir: Some(input),
                     output_dir: Some((
                         output,

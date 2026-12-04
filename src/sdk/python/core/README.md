@@ -41,6 +41,19 @@ packaged JavaScript Wasm guest package.
 Use `Sandbox(backend="hyperlight-js")` to run the separate HyperlightJS
 backend package.
 
+## Scratch Memory
+
+Use `scratch_size` to set the guest scratch memory size:
+
+```python
+sandbox = Sandbox(backend="hyperlight-js", scratch_size="128Mi")
+```
+
+The default is `"60Mi"` on non-Windows platforms and `"600Mi"` on Windows.
+Size strings accept bytes without a suffix, or the binary suffixes `Ki`, `Mi`,
+and `Gi`. `SandboxEnvironment` accepts the same setting for `CodeExecutionTool`.
+The separate `heap_size` and `stack_size` settings are no longer supported.
+
 ## macOS
 
 Apple Silicon wheels provide developer-only support for macOS 13 and newer.

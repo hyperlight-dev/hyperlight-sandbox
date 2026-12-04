@@ -44,8 +44,7 @@ public sealed class Sandbox : IDisposable
     /// </summary>
     internal Sandbox(
         string? modulePath,
-        ulong heapSize,
-        ulong stackSize,
+        ulong scratchSize,
         string? inputDir,
         string? outputDir,
         bool tempOutput,
@@ -61,8 +60,7 @@ public sealed class Sandbox : IDisposable
             var options = new FFISandboxOptions
             {
                 module_path = modulePathPtr,
-                heap_size = heapSize,
-                stack_size = stackSize,
+                scratch_size = scratchSize,
                 backend = (uint)backend,
             };
 

@@ -5,7 +5,7 @@ use anyhow::{Context, Result, bail, ensure};
 use hyperlight_sandbox::{ExecutionResult, HyperlightError};
 use serde::{Deserialize, Serialize};
 
-pub(crate) const VERSION: u32 = 3;
+pub(crate) const VERSION: u32 = 4;
 pub(crate) const BUILD: &str = env!("SANDBOX_WORKER_BUILD");
 const MAX_FRAME: usize = 256 * 1024 * 1024;
 
@@ -19,8 +19,7 @@ pub(crate) enum Backend {
 pub(crate) struct Options {
     pub backend: Backend,
     pub module_path: String,
-    pub heap_size: u64,
-    pub stack_size: u64,
+    pub scratch_size: u64,
     pub input_dir: Option<PathBuf>,
     pub output_dir: Option<(PathBuf, u8, u8)>,
     pub temp_output: bool,

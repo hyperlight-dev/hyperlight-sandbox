@@ -7,9 +7,8 @@ namespace HyperlightSandbox.PInvoke;
 /// <c>FFISandboxOptions</c> struct layout.
 /// </summary>
 /// <remarks>
-/// Zero values for <c>heap_size</c> and <c>stack_size</c> mean
-/// "use platform defaults" (25 MiB heap / 35 MiB stack on Linux,
-/// 400 MiB / 200 MiB on Windows).
+/// A zero <c>scratch_size</c> uses the platform default:
+/// 60 MiB on non-Windows platforms, 600 MiB on Windows.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 internal struct FFISandboxOptions : IEquatable<FFISandboxOptions>
@@ -20,11 +19,8 @@ internal struct FFISandboxOptions : IEquatable<FFISandboxOptions>
     /// </summary>
     public IntPtr module_path;
 
-    /// <summary>Guest heap size in bytes. 0 = platform default.</summary>
-    public ulong heap_size;
-
-    /// <summary>Guest stack size in bytes. 0 = platform default.</summary>
-    public ulong stack_size;
+    /// <summary>Guest scratch memory size in bytes. 0 = platform default.</summary>
+    public ulong scratch_size;
 
     /// <summary>Backend type: 0 = Wasm, 1 = JavaScript.</summary>
     public uint backend;
@@ -32,8 +28,7 @@ internal struct FFISandboxOptions : IEquatable<FFISandboxOptions>
     public readonly bool Equals(FFISandboxOptions other)
     {
         return module_path == other.module_path
-            && heap_size == other.heap_size
-            && stack_size == other.stack_size
+            && scratch_size == other.scratch_size
             && backend == other.backend;
     }
 
@@ -44,7 +39,7 @@ internal struct FFISandboxOptions : IEquatable<FFISandboxOptions>
 
     public override readonly int GetHashCode()
     {
-        return HashCode.Combine(module_path, heap_size, stack_size, backend);
+        return HashCode.Combine(module_path, scratch_size, backend);
     }
 
     public static bool operator ==(FFISandboxOptions left, FFISandboxOptions right)

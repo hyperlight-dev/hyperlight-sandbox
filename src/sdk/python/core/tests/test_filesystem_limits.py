@@ -109,7 +109,7 @@ class TestFilesystemLimitValidation(unittest.TestCase):
 
     def test_new_kwargs_are_not_silently_dropped_for_old_backends(self):
         class _OldBackend:
-            def __init__(self, *, heap_size, stack_size):
+            def __init__(self, *, scratch_size):
                 pass
 
         with (

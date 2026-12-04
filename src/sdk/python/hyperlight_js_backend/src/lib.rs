@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use hyperlight_sandbox::{
-    DEFAULT_HEAP_SIZE, DEFAULT_STACK_SIZE, DirPerms, FilePerms, FilesystemLimits, HttpMethod,
-    MethodFilter, SandboxConfig,
+    DEFAULT_SCRATCH_SIZE, DirPerms, FilePerms, FilesystemLimits, HttpMethod, MethodFilter,
+    SandboxConfig,
 };
 #[cfg(not(target_os = "macos"))]
 use hyperlight_sandbox::{Sandbox, SandboxBuilder};
@@ -47,8 +47,7 @@ impl JSSandbox {
             let registry = build_tool_registry(py, &mut self.tools)?;
             let mut builder = SandboxBuilder::new()
                 .module_path(&self.config.module_path)
-                .heap_size(self.config.heap_size)
-                .stack_size(self.config.stack_size)
+                .scratch_size(self.config.scratch_size)
                 .with_tools(registry)
                 .guest(HyperlightJs);
             if let Some(limits) = self.filesystem_limits {
@@ -83,14 +82,13 @@ impl JSSandbox {
 #[pymethods]
 impl JSSandbox {
     #[new]
-    #[pyo3(signature = (input_dir=None, output_dir=None, temp_output=false, module_path="", heap_size=None, stack_size=None, filesystem_limits=None, max_file_size=None, max_total_size=None, max_file_count=None))]
+    #[pyo3(signature = (input_dir=None, output_dir=None, temp_output=false, module_path="", scratch_size=None, filesystem_limits=None, max_file_size=None, max_total_size=None, max_file_count=None))]
     fn new(
         input_dir: Option<&str>,
         output_dir: Option<&str>,
         temp_output: bool,
         module_path: &str,
-        heap_size: Option<&str>,
-        stack_size: Option<&str>,
+        scratch_size: Option<&str>,
         filesystem_limits: Option<&str>,
         max_file_size: Option<&str>,
         max_total_size: Option<&str>,
@@ -108,13 +106,9 @@ impl JSSandbox {
             pending_networks: Vec::new(),
             config: SandboxConfig {
                 module_path: String::new(),
-                heap_size: match heap_size {
+                scratch_size: match scratch_size {
                     Some(s) => parse_size(s)?,
-                    None => DEFAULT_HEAP_SIZE,
-                },
-                stack_size: match stack_size {
-                    Some(s) => parse_size(s)?,
-                    None => DEFAULT_STACK_SIZE,
+                    None => DEFAULT_SCRATCH_SIZE,
                 },
             },
             input_dir: input_dir.map(|s| s.to_string()),

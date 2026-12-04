@@ -21,11 +21,9 @@ except metadata.PackageNotFoundError:
 
 # Platform-dependent memory defaults: Windows Hyper-V needs larger allocations.
 if platform.system() == "Windows":
-    _DEFAULT_HEAP_SIZE = "400Mi"
-    _DEFAULT_STACK_SIZE = "200Mi"
+    _DEFAULT_SCRATCH_SIZE = "600Mi"
 else:
-    _DEFAULT_HEAP_SIZE = "25Mi"
-    _DEFAULT_STACK_SIZE = "35Mi"
+    _DEFAULT_SCRATCH_SIZE = "60Mi"
 
 
 def _normalize_backend(backend: str) -> str:
@@ -86,6 +84,7 @@ class ExecutionResult:
 class SandboxEnvironment:
     """Configuration for creating a sandbox.
 
+    ``scratch_size`` sets guest scratch memory with a size string such as ``"60Mi"``.
     Filesystem quotas use human-readable binary size strings such as ``"64Mi"``.
     Leave all quota fields unset to use balanced backend defaults, or set
     ``filesystem_limits="unlimited"`` to explicitly disable filesystem quotas.
@@ -97,8 +96,7 @@ class SandboxEnvironment:
     backend: str = "wasm"
     module: str | None = DEFAULT_MODULE_REF
     module_path: str | None = None
-    heap_size: str = field(default_factory=lambda: _DEFAULT_HEAP_SIZE)
-    stack_size: str = field(default_factory=lambda: _DEFAULT_STACK_SIZE)
+    scratch_size: str = field(default_factory=lambda: _DEFAULT_SCRATCH_SIZE)
     filesystem_limits: Literal["unlimited"] | None = None
     max_file_size: str | None = None
     max_total_size: str | None = None
@@ -126,6 +124,8 @@ class InterruptHandle:
 class Sandbox:
     """Stable Python API over swappable Hyperlight backends.
 
+    ``scratch_size`` accepts a size string and defaults to ``"60Mi"`` on
+    non-Windows platforms or ``"600Mi"`` on Windows.
     ``max_file_size`` and ``max_total_size`` accept binary size strings such as
     ``"64Mi"``. Partial numeric overrides retain balanced defaults for omitted
     values. Use ``filesystem_limits="unlimited"`` to explicitly disable all
@@ -141,8 +141,7 @@ class Sandbox:
         backend: str = "wasm",
         module: str | None = DEFAULT_MODULE_REF,
         module_path: str | None = None,
-        heap_size: str | None = None,
-        stack_size: str | None = None,
+        scratch_size: str | None = None,
         filesystem_limits: Literal["unlimited"] | None = None,
         max_file_size: str | None = None,
         max_total_size: str | None = None,
@@ -167,18 +166,15 @@ class Sandbox:
             if max_file_count < 0:
                 raise ValueError("max_file_count must be non-negative")
 
-        if heap_size is None:
-            heap_size = _DEFAULT_HEAP_SIZE
-        if stack_size is None:
-            stack_size = _DEFAULT_STACK_SIZE
+        if scratch_size is None:
+            scratch_size = _DEFAULT_SCRATCH_SIZE
         normalized_backend, native_cls = _load_backend(backend)
         effective_module = module
         if module_path is not None and module == DEFAULT_MODULE_REF:
             effective_module = None
 
         kwargs: dict[str, Any] = {
-            "heap_size": heap_size,
-            "stack_size": stack_size,
+            "scratch_size": scratch_size,
         }
         if input_dir is not None:
             kwargs["input_dir"] = input_dir
@@ -290,8 +286,7 @@ class CodeExecutionTool:
                 backend=self.environment.backend,
                 module=self.environment.module,
                 module_path=self.environment.module_path,
-                heap_size=self.environment.heap_size,
-                stack_size=self.environment.stack_size,
+                scratch_size=self.environment.scratch_size,
                 filesystem_limits=self.environment.filesystem_limits,
                 max_file_size=self.environment.max_file_size,
                 max_total_size=self.environment.max_total_size,

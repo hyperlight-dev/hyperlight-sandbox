@@ -50,14 +50,17 @@ pub struct SandboxConfig {
 }
 
 impl SandboxConfig {
-    /// Combined heap and stack budget for the guest's shared scratch memory.
+    /// Combined heap and stack budget, rounded up to the host and guest page size.
     pub fn scratch_size(&self) -> Result<usize> {
         let size = self
             .heap_size
             .checked_add(self.stack_size)
             .ok_or_else(|| anyhow::anyhow!("combined guest heap and stack size overflows u64"))?;
-        usize::try_from(size)
-            .map_err(|_| anyhow::anyhow!("guest scratch size exceeds the host address space"))
+        let size = usize::try_from(size)
+            .map_err(|_| anyhow::anyhow!("guest scratch size exceeds the host address space"))?;
+        // Guest pages are 4 KiB; the host can require larger pages.
+        size.checked_next_multiple_of(page_size::get().max(4096))
+            .ok_or_else(|| anyhow::anyhow!("page-aligned guest scratch size overflows usize"))
     }
 }
 
@@ -435,7 +438,10 @@ mod tests {
             stack_size: 35 * 1024 * 1024,
             ..Default::default()
         };
-        assert_eq!(config.scratch_size().unwrap(), 60 * 1024 * 1024 + 4096);
+        assert_eq!(
+            config.scratch_size().unwrap(),
+            60 * 1024 * 1024 + page_size::get().max(4096)
+        );
     }
 
     #[test]
@@ -443,6 +449,16 @@ mod tests {
         let config = SandboxConfig {
             heap_size: u64::MAX,
             stack_size: 1,
+            ..Default::default()
+        };
+        assert!(config.scratch_size().is_err());
+    }
+
+    #[test]
+    fn scratch_size_rejects_alignment_overflow() {
+        let config = SandboxConfig {
+            heap_size: u64::MAX,
+            stack_size: 0,
             ..Default::default()
         };
         assert!(config.scratch_size().is_err());

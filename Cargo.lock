@@ -2088,6 +2088,7 @@ dependencies = [
  "hyper-util",
  "hyperlight-host",
  "log",
+ "page_size",
  "proptest",
  "serde",
  "serde_json",

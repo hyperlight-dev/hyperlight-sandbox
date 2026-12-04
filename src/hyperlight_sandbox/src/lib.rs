@@ -38,18 +38,9 @@ pub struct SandboxConfig {
     /// Path to the AOT-compiled Wasm component (e.g. `python-sandbox.aot`).
     pub module_path: String,
     /// Shared guest memory budget in bytes for heap, stack, and runtime overhead.
+    /// Use a multiple of the host page size (typically 4 KiB, or 16 KiB on Apple Silicon).
+    /// Hyperlight validates the size; it is not rounded up.
     pub scratch_size: u64,
-}
-
-impl SandboxConfig {
-    /// Scratch budget rounded up to the host and guest page size.
-    pub fn aligned_scratch_size(&self) -> Result<usize> {
-        let size = usize::try_from(self.scratch_size)
-            .map_err(|_| anyhow::anyhow!("guest scratch size exceeds the host address space"))?;
-        // Guest pages are 4 KiB; the host can require larger pages.
-        size.checked_next_multiple_of(page_size::get().max(4096))
-            .ok_or_else(|| anyhow::anyhow!("page-aligned guest scratch size overflows usize"))
-    }
 }
 
 impl Default for SandboxConfig {
@@ -306,6 +297,7 @@ impl<G> SandboxBuilder<G> {
     }
 
     /// Set the shared guest memory budget for heap, stack, and runtime overhead.
+    /// The size must be page-aligned; Hyperlight validates it without rounding.
     pub fn scratch_size(mut self, scratch_size: u64) -> Self {
         self.config.scratch_size = scratch_size;
         self
@@ -403,27 +395,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn scratch_size_rounds_up_to_a_page_boundary() {
-        let config = SandboxConfig {
-            scratch_size: 60 * 1024 * 1024 + 1,
-            ..Default::default()
-        };
-        assert_eq!(
-            config.aligned_scratch_size().unwrap(),
-            60 * 1024 * 1024 + page_size::get().max(4096)
-        );
-    }
-
-    #[test]
-    fn scratch_size_rejects_alignment_overflow() {
-        let config = SandboxConfig {
-            scratch_size: u64::MAX,
-            ..Default::default()
-        };
-        assert!(config.aligned_scratch_size().is_err());
-    }
 
     #[test]
     fn interrupt_handle_is_send_and_sync() {

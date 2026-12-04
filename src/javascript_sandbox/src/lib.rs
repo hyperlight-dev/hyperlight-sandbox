@@ -186,7 +186,10 @@ impl JsGuestSandbox {
         };
 
         let proto = JsSandboxBuilder::new()
-            .with_guest_scratch_size(config.aligned_scratch_size()?)
+            .with_guest_scratch_size(
+                usize::try_from(config.scratch_size)
+                    .context("guest scratch size exceeds the host address space")?,
+            )
             .with_host_print_fn(print_fn.into())
             .with_host_function_modules([Self::host_functions(host_state)])
             .build()

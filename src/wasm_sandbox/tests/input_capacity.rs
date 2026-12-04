@@ -10,7 +10,7 @@ fn large_source_runs_without_exhausting_h2g_descriptors() {
     let mut sandbox = SandboxBuilder::new()
         .guest(Wasm)
         .module_path(module_path.display().to_string())
-        .scratch_size(DEFAULT_SCRATCH_SIZE.max(64 * 1024 * 1024) + 1)
+        .scratch_size(DEFAULT_SCRATCH_SIZE.max(64 * 1024 * 1024))
         .build()
         .expect("failed to create sandbox");
 

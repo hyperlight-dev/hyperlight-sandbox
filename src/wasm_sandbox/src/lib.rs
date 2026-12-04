@@ -249,7 +249,8 @@ impl WasmComponentSandbox {
             active_requests: Arc::new(AtomicUsize::new(0)),
         };
 
-        let scratch_size = config.aligned_scratch_size()?;
+        let scratch_size = usize::try_from(config.scratch_size)
+            .context("guest scratch size exceeds the host address space")?;
         // Keep input pools within half the budget and preserve their default capacity.
         let input_capacity = (scratch_size / 2).min(MAX_INPUT_CAPACITY);
         // Reserve one buffer for control calls that release retained external data.

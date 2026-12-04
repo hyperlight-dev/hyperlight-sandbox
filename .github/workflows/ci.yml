@@ -29,7 +29,7 @@ jobs:
         with:
           cache: false
           rustflags: ""
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: "26"
@@ -88,7 +88,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Install just
         run: cargo install --locked just
       - name: Test build recipes
@@ -181,7 +181,7 @@ jobs:
         with:
           name: guest-bundle
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install 3.14
@@ -279,7 +279,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install 3.14
@@ -383,7 +383,7 @@ jobs:
         if: runner.os == 'macOS'
         run: echo "UV_PYTHON_INSTALL_DIR=$RUNNER_TEMP/hyperlight-python-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install 3.12 3.14
@@ -486,7 +486,7 @@ jobs:
         with:
           name: guest-bundle
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install 3.10 3.11 3.12 3.13 3.14 3.15
@@ -549,7 +549,7 @@ jobs:
         with:
           name: guest-bundle
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install 3.10 3.11 3.12 3.13 3.14 3.15
@@ -587,7 +587,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install Python
         run: uv python install ${{ matrix.python }}
@@ -621,7 +621,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Install just
         run: cargo install --locked just
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -683,7 +683,7 @@ jobs:
         with:
           name: guest-bundle
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
 
       - name: Install just
         run: cargo install --locked just
@@ -734,3 +734,33 @@ jobs:
       - name: Clean macOS build files
         if: always() && runner.os == 'macOS' && github.event_name == 'pull_request'
         run: just workflows ci-clean
+
+  # Use one required check for all CI jobs, including matrices and reusable workflows.
+  report-ci-status:
+    needs:
+      - guest-build
+      - build-recipes
+      - rust
+      - wasm-sandbox
+      - dotnet-packages-macos
+      - dotnet-sdk
+      - python-sdk
+      - python-wheelhouse-build-linux
+      - python-wheelhouse-build-windows
+      - python-wheelhouse-build-macos
+      - python-wheelhouse-test
+      - python-benchmark
+      - javascript-sandbox
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd  # v8
+        env:
+          JOB_RESULTS: ${{ toJSON(needs.*.result) }}
+        with:
+          script: |
+            const results = JSON.parse(process.env.JOB_RESULTS);
+            if (results.some(result => result === 'failure' || result === 'cancelled')) {
+              core.setFailed('One or more CI jobs failed or were cancelled.');
+            }

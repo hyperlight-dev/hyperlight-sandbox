@@ -186,8 +186,7 @@ impl JsGuestSandbox {
         };
 
         let proto = JsSandboxBuilder::new()
-            .with_guest_heap_size(config.heap_size)
-            .with_guest_scratch_size(config.stack_size as usize)
+            .with_guest_scratch_size(config.scratch_size()?)
             .with_host_print_fn(print_fn.into())
             .with_host_function_modules([Self::host_functions(host_state)])
             .build()

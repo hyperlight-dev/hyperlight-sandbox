@@ -43,10 +43,22 @@ pub const DEFAULT_STACK_SIZE: u64 = 35 * 1024 * 1024;
 pub struct SandboxConfig {
     /// Path to the AOT-compiled Wasm component (e.g. `python-sandbox.aot`).
     pub module_path: String,
-    /// Guest heap size in bytes.
+    /// Guest heap budget in bytes, added to `stack_size` for shared scratch memory.
     pub heap_size: u64,
-    /// Guest scratch / stack size in bytes.
+    /// Guest stack budget in bytes, added to `heap_size` for shared scratch memory.
     pub stack_size: u64,
+}
+
+impl SandboxConfig {
+    /// Combined heap and stack budget for the guest's shared scratch memory.
+    pub fn scratch_size(&self) -> Result<usize> {
+        let size = self
+            .heap_size
+            .checked_add(self.stack_size)
+            .ok_or_else(|| anyhow::anyhow!("combined guest heap and stack size overflows u64"))?;
+        usize::try_from(size)
+            .map_err(|_| anyhow::anyhow!("guest scratch size exceeds the host address space"))
+    }
 }
 
 impl Default for SandboxConfig {
@@ -405,6 +417,36 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scratch_size_combines_heap_and_stack_budgets() {
+        let config = SandboxConfig {
+            heap_size: 25 * 1024 * 1024,
+            stack_size: 35 * 1024 * 1024,
+            ..Default::default()
+        };
+        assert_eq!(config.scratch_size().unwrap(), 60 * 1024 * 1024);
+    }
+
+    #[test]
+    fn scratch_size_rounds_up_to_a_page_boundary() {
+        let config = SandboxConfig {
+            heap_size: 25 * 1024 * 1024 + 1,
+            stack_size: 35 * 1024 * 1024,
+            ..Default::default()
+        };
+        assert_eq!(config.scratch_size().unwrap(), 60 * 1024 * 1024 + 4096);
+    }
+
+    #[test]
+    fn scratch_size_rejects_overflow() {
+        let config = SandboxConfig {
+            heap_size: u64::MAX,
+            stack_size: 1,
+            ..Default::default()
+        };
+        assert!(config.scratch_size().is_err());
+    }
 
     #[test]
     fn interrupt_handle_is_send_and_sync() {

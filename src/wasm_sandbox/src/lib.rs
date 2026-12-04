@@ -250,8 +250,7 @@ impl WasmComponentSandbox {
         let mut proto = HyperlightSandboxBuilder::new()
             .with_h2g_pool_pages(h2g_pages)
             .with_h2g_queue_size(h2g_pages)
-            .with_guest_heap_size(config.heap_size)
-            .with_guest_scratch_size(config.stack_size as usize)
+            .with_guest_scratch_size(config.scratch_size()?)
             .build()
             .context("failed to build ProtoWasmSandbox")?;
 

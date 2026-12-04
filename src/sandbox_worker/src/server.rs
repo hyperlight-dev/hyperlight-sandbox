@@ -50,8 +50,7 @@ macro_rules! runtime {
 fn build_runtime(options: Options, tools: ToolRegistry) -> Result<Runtime> {
     let mut builder = SandboxBuilder::new()
         .module_path(options.module_path)
-        .heap_size(options.heap_size)
-        .stack_size(options.stack_size)
+        .scratch_size(options.scratch_size)
         .with_tools(tools);
     builder = builder.filesystem_limits(match options.limits {
         Some((file, total, count)) => FilesystemLimits::new(file, total, count)?,

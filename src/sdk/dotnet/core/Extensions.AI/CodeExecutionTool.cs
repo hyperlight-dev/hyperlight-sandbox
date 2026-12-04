@@ -52,7 +52,7 @@ public sealed class CodeExecutionTool : IDisposable
     /// </summary>
     /// <param name="builder">
     /// A <see cref="Api.SandboxBuilder"/> configured with the desired module,
-    /// heap/stack sizes, and filesystem options.
+    /// scratch memory size, and filesystem options.
     /// </param>
     public CodeExecutionTool(Api.SandboxBuilder builder)
     {

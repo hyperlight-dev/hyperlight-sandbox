@@ -13,7 +13,7 @@ namespace HyperlightSandbox.Api;
 /// <code>
 /// var sandbox = new SandboxBuilder()
 ///     .WithModulePath("/path/to/python-sandbox.aot")
-///     .WithHeapSize("50Mi")
+///     .WithScratchSize("75Mi")
 ///     .WithTempOutput()
 ///     .Build();
 /// </code>
@@ -22,8 +22,7 @@ namespace HyperlightSandbox.Api;
 public sealed class SandboxBuilder
 {
     private string? _modulePath;
-    private ulong _heapSize;
-    private ulong _stackSize;
+    private ulong _scratchSize;
     private string? _inputDir;
     private string? _outputDir;
     private bool _tempOutput;
@@ -61,50 +60,28 @@ public sealed class SandboxBuilder
     }
 
     /// <summary>
-    /// Sets the guest heap size.
+    /// Sets the guest scratch memory size. Zero uses the platform default:
+    /// 60 MiB on non-Windows platforms, 600 MiB on Windows.
     /// </summary>
     /// <param name="size">
     /// Size string (e.g. <c>"25Mi"</c>, <c>"2Gi"</c>) or raw bytes as string.
     /// </param>
     /// <returns>This builder for chaining.</returns>
-    public SandboxBuilder WithHeapSize(string size)
+    public SandboxBuilder WithScratchSize(string size)
     {
-        _heapSize = SizeParser.Parse(size);
+        _scratchSize = SizeParser.Parse(size);
         return this;
     }
 
     /// <summary>
-    /// Sets the guest heap size in bytes.
+    /// Sets the guest scratch memory size in bytes. Zero uses the platform default:
+    /// 60 MiB on non-Windows platforms, 600 MiB on Windows.
     /// </summary>
-    /// <param name="bytes">Heap size in bytes.</param>
+    /// <param name="bytes">Scratch memory size in bytes.</param>
     /// <returns>This builder for chaining.</returns>
-    public SandboxBuilder WithHeapSize(ulong bytes)
+    public SandboxBuilder WithScratchSize(ulong bytes)
     {
-        _heapSize = bytes;
-        return this;
-    }
-
-    /// <summary>
-    /// Sets the guest stack size.
-    /// </summary>
-    /// <param name="size">
-    /// Size string (e.g. <c>"35Mi"</c>) or raw bytes as string.
-    /// </param>
-    /// <returns>This builder for chaining.</returns>
-    public SandboxBuilder WithStackSize(string size)
-    {
-        _stackSize = SizeParser.Parse(size);
-        return this;
-    }
-
-    /// <summary>
-    /// Sets the guest stack size in bytes.
-    /// </summary>
-    /// <param name="bytes">Stack size in bytes.</param>
-    /// <returns>This builder for chaining.</returns>
-    public SandboxBuilder WithStackSize(ulong bytes)
-    {
-        _stackSize = bytes;
+        _scratchSize = bytes;
         return this;
     }
 
@@ -240,8 +217,7 @@ public sealed class SandboxBuilder
 
         return new Sandbox(
             _modulePath,
-            _heapSize,
-            _stackSize,
+            _scratchSize,
             _inputDir,
             _outputDir,
             _tempOutput,

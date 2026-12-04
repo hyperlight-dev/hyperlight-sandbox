@@ -18,6 +18,11 @@ mod wasi_impl;
 
 type HostBindings = hyperlight_common::component::Negative;
 
+#[cfg(windows)]
+const MAX_INPUT_CAPACITY: usize = 70_000_000;
+#[cfg(not(windows))]
+const MAX_INPUT_CAPACITY: usize = 25 * 1024 * 1024;
+
 pub(crate) mod bindings {
     hyperlight_component_macro::host_bindgen!(wit: "wit/hyperlight-sandbox.wit");
 }
@@ -244,13 +249,15 @@ impl WasmComponentSandbox {
             active_requests: Arc::new(AtomicUsize::new(0)),
         };
 
-        let input_capacity = config.heap_size.min(70_000_000) as usize;
+        let scratch_size = config.aligned_scratch_size()?;
+        // Keep input pools within half the budget and preserve their default capacity.
+        let input_capacity = (scratch_size / 2).min(MAX_INPUT_CAPACITY);
         // Reserve one buffer for control calls that release retained external data.
         let h2g_pages = input_capacity.div_ceil(hyperlight_common::vmem::PAGE_SIZE) + 1;
         let mut proto = HyperlightSandboxBuilder::new()
             .with_h2g_pool_pages(h2g_pages)
             .with_h2g_queue_size(h2g_pages)
-            .with_guest_scratch_size(config.scratch_size()?)
+            .with_guest_scratch_size(scratch_size)
             .build()
             .context("failed to build ProtoWasmSandbox")?;
 

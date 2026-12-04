@@ -36,44 +36,44 @@ public class SandboxBuilderTests
     }
 
     [Fact]
-    public void WithHeapSize_StringFormat_Parses()
+    public void WithScratchSize_StringFormat_Parses()
     {
         using var sandbox = new SandboxBuilder()
             .WithModulePath("/tmp/test.wasm")
-            .WithHeapSize("50Mi")
+            .WithScratchSize("75Mi")
             .Build();
 
         Assert.NotNull(sandbox);
     }
 
     [Fact]
-    public void WithHeapSize_ByteValue_Works()
+    public void WithScratchSize_ByteValue_Works()
     {
         using var sandbox = new SandboxBuilder()
             .WithModulePath("/tmp/test.wasm")
-            .WithHeapSize(50UL * 1024 * 1024)
+            .WithScratchSize(75UL * 1024 * 1024)
             .Build();
 
         Assert.NotNull(sandbox);
     }
 
     [Fact]
-    public void WithStackSize_StringFormat_Parses()
+    public void WithScratchSize_ZeroString_UsesDefault()
     {
         using var sandbox = new SandboxBuilder()
             .WithModulePath("/tmp/test.wasm")
-            .WithStackSize("10Mi")
+            .WithScratchSize("0")
             .Build();
 
         Assert.NotNull(sandbox);
     }
 
     [Fact]
-    public void WithStackSize_ByteValue_Works()
+    public void WithScratchSize_ZeroBytes_UsesDefault()
     {
         using var sandbox = new SandboxBuilder()
             .WithModulePath("/tmp/test.wasm")
-            .WithStackSize(10UL * 1024 * 1024)
+            .WithScratchSize(0UL)
             .Build();
 
         Assert.NotNull(sandbox);
@@ -171,8 +171,7 @@ public class SandboxBuilderTests
     {
         using var sandbox = new SandboxBuilder()
             .WithModulePath("/tmp/test.wasm")
-            .WithHeapSize("100Mi")
-            .WithStackSize("50Mi")
+            .WithScratchSize("150Mi")
             .WithInputDir("/tmp/input")
             .WithTempOutput()
             .Build();

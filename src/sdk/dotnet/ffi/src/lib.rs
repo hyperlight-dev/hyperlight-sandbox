@@ -25,8 +25,8 @@ use std::ptr::NonNull;
 
 use anyhow::Result;
 use hyperlight_sandbox::{
-    DEFAULT_HEAP_SIZE, DEFAULT_STACK_SIZE, DirPerms, FilePerms, FilesystemLimits, HttpMethod,
-    SandboxConfig, ToolRegistry, ToolSchema,
+    DEFAULT_SCRATCH_SIZE, DirPerms, FilePerms, FilesystemLimits, HttpMethod, SandboxConfig,
+    ToolRegistry, ToolSchema,
 };
 #[cfg(not(target_os = "macos"))]
 use hyperlight_sandbox::{GuestSandbox, InterruptHandle, Sandbox, SandboxBuilder};
@@ -122,10 +122,8 @@ pub struct FFISandboxOptions {
     /// Path to the `.wasm` or `.aot` guest module (UTF-8, null-terminated).
     /// Required for Wasm backend. Must be null for JavaScript backend.
     pub module_path: *const c_char,
-    /// Guest heap size in bytes. 0 = platform default.
-    pub heap_size: u64,
-    /// Guest stack size in bytes. 0 = platform default.
-    pub stack_size: u64,
+    /// Guest scratch memory size in bytes. 0 = platform default.
+    pub scratch_size: u64,
     /// Backend type: 0 = Wasm (default), 1 = JavaScript.
     pub backend: u32,
 }
@@ -579,8 +577,7 @@ pub unsafe extern "C" fn hyperlight_sandbox_free_string(s: *mut c_char) {
 /// # Arguments
 ///
 /// * `options` — Configuration struct. `module_path` must point to a valid
-///   `.wasm` or `.aot` file. Zero values for `heap_size` / `stack_size` use
-///   platform defaults.
+///   `.wasm` or `.aot` file. A zero `scratch_size` uses the platform default.
 ///
 /// # Returns
 ///
@@ -637,16 +634,10 @@ pub unsafe extern "C" fn hyperlight_sandbox_create(options: FFISandboxOptions) -
         _ => {}
     }
 
-    let heap_size = if options.heap_size > 0 {
-        options.heap_size
+    let scratch_size = if options.scratch_size > 0 {
+        options.scratch_size
     } else {
-        DEFAULT_HEAP_SIZE
-    };
-
-    let stack_size = if options.stack_size > 0 {
-        options.stack_size
-    } else {
-        DEFAULT_STACK_SIZE
+        DEFAULT_SCRATCH_SIZE
     };
 
     let state = SandboxState {
@@ -656,8 +647,7 @@ pub unsafe extern "C" fn hyperlight_sandbox_create(options: FFISandboxOptions) -
         pending_networks: Vec::new(),
         config: SandboxConfig {
             module_path,
-            heap_size,
-            stack_size,
+            scratch_size,
         },
         input_dir: None,
         output_dir: None,
@@ -1021,8 +1011,7 @@ fn ensure_initialized(state: &mut SandboxState) -> Result<()> {
         FFIBackend::Wasm => {
             let mut builder = SandboxBuilder::new()
                 .module_path(&state.config.module_path)
-                .heap_size(state.config.heap_size)
-                .stack_size(state.config.stack_size)
+                .scratch_size(state.config.scratch_size)
                 .filesystem_limits(state.filesystem_limits)
                 .with_tools(registry)
                 .guest(Wasm);
@@ -1049,8 +1038,7 @@ fn ensure_initialized(state: &mut SandboxState) -> Result<()> {
         }
         FFIBackend::JavaScript => {
             let mut builder = SandboxBuilder::new()
-                .heap_size(state.config.heap_size)
-                .stack_size(state.config.stack_size)
+                .scratch_size(state.config.scratch_size)
                 .filesystem_limits(state.filesystem_limits)
                 .with_tools(registry)
                 .guest(HyperlightJs);
@@ -1744,8 +1732,7 @@ mod tests {
     fn create_with_null_module_path_fails() {
         let options = FFISandboxOptions {
             module_path: ptr::null(),
-            heap_size: 0,
-            stack_size: 0,
+            scratch_size: 0,
             backend: 0,
         };
         let result = unsafe { hyperlight_sandbox_create(options) };
@@ -1759,8 +1746,7 @@ mod tests {
         let path = cstr("");
         let options = FFISandboxOptions {
             module_path: path.as_ptr(),
-            heap_size: 0,
-            stack_size: 0,
+            scratch_size: 0,
             backend: 0,
         };
         let result = unsafe { hyperlight_sandbox_create(options) };
@@ -1774,8 +1760,7 @@ mod tests {
         let path = cstr("/tmp/nonexistent.wasm");
         let options = FFISandboxOptions {
             module_path: path.as_ptr(),
-            heap_size: 0,
-            stack_size: 0,
+            scratch_size: 0,
             backend: 0,
         };
         let result = unsafe { hyperlight_sandbox_create(options) };
@@ -1793,32 +1778,11 @@ mod tests {
     }
 
     #[test]
-    fn create_with_custom_sizes() {
+    fn create_with_custom_scratch_size() {
         let path = cstr("/tmp/test.wasm");
         let options = FFISandboxOptions {
             module_path: path.as_ptr(),
-            heap_size: 50 * 1024 * 1024, // 50 MiB
-            stack_size: 10 * 1024 * 1024,
-            backend: 0, // 10 MiB
-        };
-        let result = unsafe { hyperlight_sandbox_create(options) };
-        assert!(result.is_success);
-
-        let handle = result.value as *mut SandboxState;
-        let state = unsafe { &*handle };
-        assert_eq!(state.config.heap_size, 50 * 1024 * 1024);
-        assert_eq!(state.config.stack_size, 10 * 1024 * 1024);
-
-        unsafe { hyperlight_sandbox_free(handle) };
-    }
-
-    #[test]
-    fn create_with_zero_sizes_uses_defaults() {
-        let path = cstr("/tmp/test.wasm");
-        let options = FFISandboxOptions {
-            module_path: path.as_ptr(),
-            heap_size: 0,
-            stack_size: 0,
+            scratch_size: 75 * 1024 * 1024,
             backend: 0,
         };
         let result = unsafe { hyperlight_sandbox_create(options) };
@@ -1826,8 +1790,25 @@ mod tests {
 
         let handle = result.value as *mut SandboxState;
         let state = unsafe { &*handle };
-        assert_eq!(state.config.heap_size, DEFAULT_HEAP_SIZE);
-        assert_eq!(state.config.stack_size, DEFAULT_STACK_SIZE);
+        assert_eq!(state.config.scratch_size, 75 * 1024 * 1024);
+
+        unsafe { hyperlight_sandbox_free(handle) };
+    }
+
+    #[test]
+    fn create_with_zero_scratch_size_uses_default() {
+        let path = cstr("/tmp/test.wasm");
+        let options = FFISandboxOptions {
+            module_path: path.as_ptr(),
+            scratch_size: 0,
+            backend: 0,
+        };
+        let result = unsafe { hyperlight_sandbox_create(options) };
+        assert!(result.is_success);
+
+        let handle = result.value as *mut SandboxState;
+        let state = unsafe { &*handle };
+        assert_eq!(state.config.scratch_size, DEFAULT_SCRATCH_SIZE);
 
         unsafe { hyperlight_sandbox_free(handle) };
     }
@@ -1840,8 +1821,7 @@ mod tests {
         let path = cstr("/tmp/test-module.wasm");
         let options = FFISandboxOptions {
             module_path: path.as_ptr(),
-            heap_size: 0,
-            stack_size: 0,
+            scratch_size: 0,
             backend: 0,
         };
         let result = unsafe { hyperlight_sandbox_create(options) };

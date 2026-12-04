@@ -26,37 +26,25 @@ pub use tools::{ArgType, ToolRegistry, ToolSchema};
 // Configuration
 // ---------------------------------------------------------------------------
 
-/// Default guest heap size in bytes (platform-dependent).
+/// Default guest scratch size in bytes (platform-dependent).
 #[cfg(windows)]
-pub const DEFAULT_HEAP_SIZE: u64 = 400 * 1024 * 1024;
+pub const DEFAULT_SCRATCH_SIZE: u64 = 600 * 1024 * 1024;
 #[cfg(not(windows))]
-pub const DEFAULT_HEAP_SIZE: u64 = 25 * 1024 * 1024;
-
-/// Default guest stack / scratch size in bytes (platform-dependent).
-#[cfg(windows)]
-pub const DEFAULT_STACK_SIZE: u64 = 200 * 1024 * 1024;
-#[cfg(not(windows))]
-pub const DEFAULT_STACK_SIZE: u64 = 35 * 1024 * 1024;
+pub const DEFAULT_SCRATCH_SIZE: u64 = 60 * 1024 * 1024;
 
 /// Configuration for building a sandbox guest.
 #[derive(Debug, Clone)]
 pub struct SandboxConfig {
     /// Path to the AOT-compiled Wasm component (e.g. `python-sandbox.aot`).
     pub module_path: String,
-    /// Guest heap budget in bytes, added to `stack_size` for shared scratch memory.
-    pub heap_size: u64,
-    /// Guest stack budget in bytes, added to `heap_size` for shared scratch memory.
-    pub stack_size: u64,
+    /// Shared guest memory budget in bytes for heap, stack, and runtime overhead.
+    pub scratch_size: u64,
 }
 
 impl SandboxConfig {
-    /// Combined heap and stack budget, rounded up to the host and guest page size.
-    pub fn scratch_size(&self) -> Result<usize> {
-        let size = self
-            .heap_size
-            .checked_add(self.stack_size)
-            .ok_or_else(|| anyhow::anyhow!("combined guest heap and stack size overflows u64"))?;
-        let size = usize::try_from(size)
+    /// Scratch budget rounded up to the host and guest page size.
+    pub fn aligned_scratch_size(&self) -> Result<usize> {
+        let size = usize::try_from(self.scratch_size)
             .map_err(|_| anyhow::anyhow!("guest scratch size exceeds the host address space"))?;
         // Guest pages are 4 KiB; the host can require larger pages.
         size.checked_next_multiple_of(page_size::get().max(4096))
@@ -68,8 +56,7 @@ impl Default for SandboxConfig {
     fn default() -> Self {
         Self {
             module_path: String::new(),
-            heap_size: DEFAULT_HEAP_SIZE,
-            stack_size: DEFAULT_STACK_SIZE,
+            scratch_size: DEFAULT_SCRATCH_SIZE,
         }
     }
 }
@@ -318,13 +305,9 @@ impl<G> SandboxBuilder<G> {
         self
     }
 
-    pub fn heap_size(mut self, heap_size: u64) -> Self {
-        self.config.heap_size = heap_size;
-        self
-    }
-
-    pub fn stack_size(mut self, stack_size: u64) -> Self {
-        self.config.stack_size = stack_size;
+    /// Set the shared guest memory budget for heap, stack, and runtime overhead.
+    pub fn scratch_size(mut self, scratch_size: u64) -> Self {
+        self.config.scratch_size = scratch_size;
         self
     }
 
@@ -422,46 +405,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn scratch_size_combines_heap_and_stack_budgets() {
-        let config = SandboxConfig {
-            heap_size: 25 * 1024 * 1024,
-            stack_size: 35 * 1024 * 1024,
-            ..Default::default()
-        };
-        assert_eq!(config.scratch_size().unwrap(), 60 * 1024 * 1024);
-    }
-
-    #[test]
     fn scratch_size_rounds_up_to_a_page_boundary() {
         let config = SandboxConfig {
-            heap_size: 25 * 1024 * 1024 + 1,
-            stack_size: 35 * 1024 * 1024,
+            scratch_size: 60 * 1024 * 1024 + 1,
             ..Default::default()
         };
         assert_eq!(
-            config.scratch_size().unwrap(),
+            config.aligned_scratch_size().unwrap(),
             60 * 1024 * 1024 + page_size::get().max(4096)
         );
     }
 
     #[test]
-    fn scratch_size_rejects_overflow() {
-        let config = SandboxConfig {
-            heap_size: u64::MAX,
-            stack_size: 1,
-            ..Default::default()
-        };
-        assert!(config.scratch_size().is_err());
-    }
-
-    #[test]
     fn scratch_size_rejects_alignment_overflow() {
         let config = SandboxConfig {
-            heap_size: u64::MAX,
-            stack_size: 0,
+            scratch_size: u64::MAX,
             ..Default::default()
         };
-        assert!(config.scratch_size().is_err());
+        assert!(config.aligned_scratch_size().is_err());
     }
 
     #[test]

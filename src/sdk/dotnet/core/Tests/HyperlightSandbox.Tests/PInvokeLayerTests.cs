@@ -284,8 +284,7 @@ public class PInvokeLayerTests
             var result = SafeNativeMethods.hyperlight_sandbox_create(new FFISandboxOptions
             {
                 module_path = modulePath,
-                heap_size = 0,
-                stack_size = 0,
+                scratch_size = 0,
                 backend = 0,
             });
             result.ThrowIfError();

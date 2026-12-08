@@ -8,7 +8,7 @@
     "test": "node --test build.test.js"
   },
   "devDependencies": {
-    "@bytecodealliance/componentize-js": "^0.23.0",
+    "@bytecodealliance/componentize-js": "^0.24.0",
     "@bytecodealliance/jco": "^1.42.0",
     "@bytecodealliance/preview2-shim": "^0.31.0"
   }

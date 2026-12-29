@@ -20,7 +20,7 @@ jobs:
       - name: Verify Apple Silicon runner
         run: test "$(uname -m)" = "arm64"
       - name: Hyperlight setup
-        uses: hyperlight-dev/ci-setup-workflow@59673866360458f8dd035f4a9fa766aeebad2038  # v2.3.1
+        uses: hyperlight-dev/ci-setup-workflow@7c7edfb518d7a88655ba5f3568dde453c95aff1e  # v2.3.3
         with:
           just-version: 1.59.0
       - name: Select fresh Python install directory
